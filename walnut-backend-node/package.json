@@ -1,0 +1,50 @@
+{
+  "name": "walnut-seed-backend-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WalnutSeed Node.js/TypeScript 后端（第四份同契约实现，Fastify + Drizzle + MySQL）",
+  "keywords": [
+    "walnut-seed",
+    "node",
+    "fastify",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": {
+    "name": "deepin_sir"
+  },
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || ^24.0.0",
+    "pnpm": ">=11.0.0"
+  },
+  "packageManager": "pnpm@11.2.2",
+  "scripts": {
+    "dev": "tsx watch src/main.ts run --env dev",
+    "start": "tsx src/main.ts run --env dev",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run",
+    "check": "pnpm typecheck && pnpm test:unit",
+    "migrate": "tsx src/main.ts migrate --env dev",
+    "seed": "tsx src/main.ts seed --env dev"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.0",
+    "@fastify/multipart": "^10.1.9",
+    "@napi-rs/canvas": "^1.2.1",
+    "@node-rs/bcrypt": "^1.10.0",
+    "drizzle-orm": "^0.44.0",
+    "fastify": "^5.3.0",
+    "ioredis": "^5.6.0",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.14.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.6",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,8 +1,8 @@
 # WalnutSeed 文档
 
-项目文档按四条开发线组织：前端、Python 后端、Java 后端、Go 后端。每个目录都包含本路线所需的接口、权限、配置、部署和开发说明，进入对应目录即可开始工作。
+项目文档按五条开发线组织：前端、Python 后端、Java 后端、Go 后端、Node 后端。每个目录都包含本路线所需的接口、权限、配置、部署和开发说明，进入对应目录即可开始工作。
 
-## 四条开发线
+## 五条开发线
 
 ### 前端
 
@@ -60,19 +60,25 @@
 - [Docker 部署](./go/10-Docker部署.md)
 - [生产上线清单](./go/11-生产上线清单.md)
 
+### Node 后端
+
+- [Node 后端入口与现状](./node/README.md)
+
+> Node 侧目前是存档快照：路由与契约外形已 125/125 对齐，业务语义仍有缺口（详见该文档「已知缺口」），尚未接入 docker 与 CI。
+
 ## 如何选择后端
 
-| 项目 | Python | Java | Go |
-|---|---|---|---|
-| Web 框架 | FastAPI | Spring Boot 3 | Gin v1.12 |
-| ORM | SQLAlchemy 2.x Async | MyBatis-Plus | GORM v2 |
-| 数据迁移 | Alembic | Flyway | golang-migrate |
-| 认证组件 | JWT + Redis 会话 | Sa-Token + JWT | JWT + Redis 会话 |
-| 启动命令 | `uv run main.py run --env dev` | `mvn spring-boot:run` | `go run . run --env dev` |
-| 数据库 | `walnut_seed_python` | `walnut_seed_java` | `walnut_seed_go` |
-| 部署镜像大小 | ~300MB | ~250MB | ~76MB |
+| 项目 | Python | Java | Go | Node |
+|---|---|---|---|---|
+| Web 框架 | FastAPI | Spring Boot 3 | Gin v1.12 | Fastify 5 |
+| ORM | SQLAlchemy 2.x Async | MyBatis-Plus | GORM v2 | Drizzle ORM 0.44 |
+| 数据迁移 | Alembic | Flyway | golang-migrate | 自研 SQL 迁移（`migrations/`） |
+| 认证组件 | JWT + Redis 会话 | Sa-Token + JWT | JWT + Redis 会话 | JWT + Redis 会话 |
+| 启动命令 | `uv run main.py run --env dev` | `mvn spring-boot:run` | `go run . run --env dev` | `pnpm dev` |
+| 数据库 | `walnut_seed_python` | `walnut_seed_java` | `walnut_seed_go` | `walnut_seed_node` |
+| 部署镜像大小 | ~300MB | ~250MB | ~76MB | 未接入 |
 
-三套后端共享接口形状和权限命名，但代码、数据库、迁移脚本和运行时配置相互独立。实际项目建议只选择一套后端作为主线。
+四套后端共享接口形状和权限命名，但代码、数据库、迁移脚本和运行时配置相互独立。实际项目建议只选择一套后端作为主线。
 
 ## 常见问题
 

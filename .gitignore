@@ -58,6 +58,13 @@ go.work.sum
 walnut-backend-go/test/cryptointerop/vectors.json
 walnut-backend-go/test/cryptointerop/go_output.json
 
+# ---------- Node 后端（walnut-backend-node） ----------
+# 运行期上传产物（与根 data/ 同性质，不入库）
+walnut-backend-node/data/
+# 环境配置：.env.dev 为本地开发默认值（与 Go/Python 同一套开发密钥），随仓库提交；
+# .env.prod 含生产敏感信息，禁止提交
+walnut-backend-node/env/.env.prod
+
 # ---------- Node / 前端（walnut-frontend） ----------
 node_modules
 .pnpm-store
