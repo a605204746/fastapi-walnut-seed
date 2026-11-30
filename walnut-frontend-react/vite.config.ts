@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from './build/vite';
 
 export default defineConfig(async () => {
-  // 后端服务地址，与 Vue 基线 walnut-frontend/apps/web-antd/vite.config.ts 保持一致
+  // 后端服务地址：Node.js/Go/Python 统一使用 8011
   const backend = 'http://localhost:8011';
 
   return {
