@@ -1,0 +1,6 @@
+# pnpm 11 的设置文件，不含 packages:，因此不构成 workspace（单包形态不变）。
+# v11 移除了 onlyBuiltDependencies，allowBuilds 是唯一的构建脚本核准入口；
+# 未列出的包默认禁止并抛 ERR_PNPM_IGNORED_BUILDS。@parcel/watcher 是 sass 的
+# 可选依赖，仅在 Linux 容器里被解析进来，其 install 脚本会命中 musl 预编译二进制。
+allowBuilds:
+  '@parcel/watcher': true
