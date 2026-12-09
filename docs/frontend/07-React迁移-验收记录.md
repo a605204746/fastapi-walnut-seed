@@ -133,3 +133,10 @@ docker compose -f docker/docker-compose.go.demo.yml -f docker/docker-compose.rea
 | e2e 新增树展开/当前行用例；菜单 fixture 补子级行 | `migration.spec.ts`、`full-api.ts` |
 
 回归：交互 **16/16**；像素门禁 5/5 数值不变；`pnpm check` 全过。
+
+### 横向导航子菜单弹窗文案塌陷修复（同日第四轮，用户反馈切布局后子菜单纯图标）
+
+现象：横向导航（header-nav）hover 顶层菜单时，子菜单弹窗只剩图标、文案消失。
+根因：子项 label 内层 `truncate`（overflow:hidden 的 flex 子项）在弹窗宽度受触发项约束时被压缩到 0 宽；且递归未把 horizontal 标志传给子级，子项走了侧栏的 flex+truncate 分支。
+修复：`adapter/menu.tsx` 递归透传 horizontal；横向模式子项 label 改 `inline-flex + whitespace-nowrap`（内容自适应、不收缩），侧栏内联保持 truncate 省略不变。
+回归：新增「横向导航子菜单弹窗图标+文案齐全」用例；交互 17/17、像素门禁 5/5 不变、`pnpm check` 全过。

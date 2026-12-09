@@ -27,9 +27,9 @@ function toAntdMenuItems(menus: MenuRecordRaw[], selected: string[] = [], autoAc
     const icon = <WalnutIcon fallback icon={iconName} />;
     // 水平菜单的顶层 li 是 inline-block：label 用块级 flex 会把图标与文字拆成两行而撑破顶栏，
     // 须用 inline-flex；嵌套子项渲染在垂直弹层里，仍用 flex 让徽标 ml-auto 生效
-    const label = <span className={`${horizontal ? 'inline-flex' : 'flex'} items-center gap-2`}><span className="truncate">{$t(menu.name)}</span>{menu.badgeType === 'dot' ? <span className="ml-auto size-2 rounded-full bg-primary" /> : menu.badge ? <span className={`ml-auto rounded px-1 text-xs text-primary-foreground ${menu.badgeVariants === 'destructive' ? 'bg-destructive' : 'bg-primary'}`}>{menu.badge}</span> : null}</span>;
+    const label = <span className={`${horizontal ? 'inline-flex' : 'flex'} items-center gap-2`}><span className={horizontal ? 'whitespace-nowrap' : 'truncate'}>{$t(menu.name)}</span>{menu.badgeType === 'dot' ? <span className="ml-auto size-2 rounded-full bg-primary" /> : menu.badge ? <span className={`ml-auto rounded px-1 text-xs text-primary-foreground ${menu.badgeVariants === 'destructive' ? 'bg-destructive' : 'bg-primary'}`}>{menu.badge}</span> : null}</span>;
     const children = menu.children?.length
-      ? toAntdMenuItems(menu.children, selected, autoActivate)
+      ? toAntdMenuItems(menu.children, selected, autoActivate, horizontal)
       : undefined;
 
     if (children && children.length > 0) {

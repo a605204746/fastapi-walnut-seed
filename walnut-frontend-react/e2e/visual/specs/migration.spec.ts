@@ -1,3 +1,6 @@
+import nodePath from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { expect, test, type Page } from '@playwright/test';
 import { installFullApi } from './full-api';
 test.describe.configure({ mode: 'parallel' });
@@ -166,4 +169,26 @@ test('menu tree uses vxe-style caret switcher and current-row highlight', async 
   // 点击行 → 当前行高亮（vxe rowConfig.isCurrent）
   await row.click();
   await expect(row).toHaveClass(/walnut-row-current/);
+});
+test('horizontal nav submenu popup keeps icon and label', async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1440 });
+  await installFullApi(page);
+  await login(page, '/system/config');
+  const preferencesUrl =
+    '/@fs/' +
+    nodePath
+      .resolve(
+        nodePath.dirname(fileURLToPath(import.meta.url)),
+        '../../../src/core/preferences/index.ts',
+      )
+      .replaceAll('\\', '/');
+  await page.evaluate(async (url) => {
+    const module = await import(/* @vite-ignore */ url);
+    module.updatePreferences({ app: { layout: 'header-nav' }, theme: { colorPrimary: 'hsl(0 72% 51%)' } });
+  }, preferencesUrl);
+  await page.getByRole('menuitem', { name: '系统管理' }).hover();
+  const popup = page.locator('.ant-menu-submenu-popup');
+  await expect(popup).toBeVisible();
+  // 弹窗子项必须图标 + 文案齐全（Vue 基线形态）
+  await expect(popup.getByText('用户管理', { exact: true })).toBeVisible();
 });
