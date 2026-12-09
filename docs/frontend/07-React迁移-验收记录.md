@@ -72,3 +72,50 @@ docker compose -f docker/docker-compose.go.demo.yml -f docker/docker-compose.rea
 本机没有 Docker，未执行镜像构建或容器后端联调。新增 CI 会在 GitHub 上执行 Linux 工程/浏览器/生产预览验收和 Windows 同机 Vue/React 像素对比；远端 CI 状态以 PR 检查结果为准。
 
 注册、找回密码和二维码在 Vue 中属于示例流程，React 明确展示示例提示；短信与社交登录保留真实 API 契约，能否登录取决于所选后端实现及第三方配置。生产数据、真实 OSS、SSE、租户切换和第三方 OAuth 需在目标部署环境进行联调；本次没有把 fixture 通过等同于三后端全栈验收通过。
+
+## 2026-12-09 复核与缺口补齐（Go 后端实测 + 源码审计）
+
+复核环境：本机 Windows，Go 后端 8011（真实登录 admin/admin123）、React 8020 与 Vue 8010 并行；审计面为页面 / 组件 / 适配器 / 偏好 / 文案。结论：无缺页与核心功能缺口；发现 3 处 e2e 断言漂移与 4 处未声明差异，均已修复。
+
+### e2e 断言漂移修复（双端文案一致，spec 过期）
+
+| 用例 | 旧断言 | 当前实际（Vue/React 一致） |
+| --- | --- | --- |
+| migration › global search | textbox「搜索菜单」 | placeholder「搜索导航菜单」 |
+| session › expired credentials | dialog「登录已过期」 | 标题「重新登录」（authentication.loginAgainTitle） |
+| session › lock screen | label「锁屏密码」/「解锁密码」、dialog「屏幕已锁定」 | label/aria「密码」；锁屏遮罩与设置弹窗同名「锁定屏幕」，spec 改用 `div.fixed[role="dialog"]` 定位遮罩，避免关闭过渡期 strict 冲突 |
+
+### 未声明缺口补齐（React 对齐 Vue 基线）
+
+| 缺口 | Vue 基线证据 | React 补齐 |
+| --- | --- | --- |
+| 表格列宽拖拽 | `adapter/vxe-table.ts` `columnConfig.resizable: true` | `adapter/grid.tsx` 表头拖拽把手（默认透明、hover 可见、最小 50px）；拖拽后宽度视为固定宽参与整数分配；按列 `resizable: false` 生效；新增 e2e 拖拽用例 |
+| 菜单图标字段 | `views/system/menu/data.tsx` Input + addonBefore 实时预览 + iconify 外链 + help | `menu/data.tsx` 由 IconPicker 弹窗改回同形态（renderComponentContent）；IconPicker 组件保留为备用控件 |
+| 窄屏表格策略 | vxe 按容器压缩、无下限 | 移除 `grid.tsx` 的 `Math.max(760, …)` 下限与 `grid.css` 640 媒体查询内 `min-width: 760px` |
+| 窄屏面包屑 | `effects/layouts` header.vue 外层 `hidden lg:block` | BasicLayout 面包屑外层加同断点（<1024px 隐藏） |
+
+### 回归（本机实测）
+
+- 像素门禁 5/5：config 1.174% / login-light·dark 0.021% / shell 1.347% / shell-dark 1.655%，**与改动前数值完全一致**（把手默认透明，不影响静止截图）
+- 交互等价 **14/14**（原 13 + 新增列宽拖拽 1）
+- `pnpm check`：lint / typecheck / 36 文件 425 单测 / 生产构建全过
+
+### 剩余已知差异（保留，见上文与 docs 06）
+
+像素残差 1.2–1.7%（antd Table 与 vxe-table 字形/边框、面包屑分隔符、菜单图标字形、页签栏右侧图标组、分页图标）；D1/D4 声明排除；注册/找回密码/扫码示例流程提示。
+
+### 全局刷新反馈与菜单图标离线化（同日第二轮，用户报障复现后修复）
+
+现象（实测复现）：全局刷新时 Vue 有「nprogress 顶条 + 加载菜单中 toast + 内容区遮罩」三段反馈链且菜单图标即渲染；React 首载三者全无（RouteFeedback 跳过首挂），图标运行时按需拉取 api.iconify.design（实测 10 请求）异步闪入。
+
+| 修复 | 位置 | 说明 |
+| --- | --- | --- |
+| 菜单图标离线化 | `src/core/icons/offline-icons.ts`（移植 Vue 生成产物，49 图标）+ `main.tsx` bootstrap 引入 | `@iconify/react` addIcon 预注册；刷新后种子菜单图标零网络请求 |
+| 菜单兜底图标 | `adapter/menu.tsx`、`router/routes/modules/dashboard.ts` | `<WalnutIcon fallback />` 对齐 Vue menu-ui 的 `<VbenIcon fallback />`；删除 dashboard 自创 `lucide:layout-dashboard`（Vue 该路由无图标走兜底） |
+| 首载反馈链 | `layouts/widgets/route-feedback.tsx` | 首载（含刷新）显示进度条+内容遮罩；loaded 路径不重复显示（Vue loadedPaths 语义）；遮罩最小显示 500ms（Vue minShowTime）；修复 StrictMode 双跑 effect 误清计时器导致遮罩常驻 |
+| 首载菜单 toast | `services/message.ts` | getMessageApi 未初始化回退 antd 静态方法（首载菜单 fetch 早于 `<AntdApp>` 挂载），对齐 Vue window.message bootstrap 即可用 |
+| 门禁同步 | `capture.spec.ts` FREEZE_CSS 增加 `.walnut-content-loading`；migration 新增首载反馈三段断言用例 | 瞬时遮罩不参与像素比对 |
+
+回归：像素门禁 5/5（config 1.174% / login 0.021% / shell 1.357% / shell-dark 1.660%）；交互 **15/15**；`pnpm check` 全过。
+
+剩余对齐项：DB「测试菜单」图标 `lucide:users` 不在 Vue 离线集内，双端均运行时按需拉取（各 1 请求），行为一致。
