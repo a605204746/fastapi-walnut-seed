@@ -105,7 +105,7 @@ export interface GridOptions {
      */
     autoLoad?: boolean;
   };
-  rowConfig?: { keyField?: string };
+  rowConfig?: { isCurrent?: boolean; keyField?: string };
   /** 行 class（对应 vxe 的 rowClassName），可以是字符串或按行计算的函数 */
   rowClassName?: string | ((params: { row: any }) => string);
   /** 排序配置（对应 vxe 的 sortConfig）；`remote: true` 时排序变化触发重新查询 */
@@ -419,7 +419,9 @@ export function useGrid(
         Form={Form}
         formApi={formApi}
         gridEvents={gridOptions.gridEvents}
+        gridId={gridOptions.id}
         hasCheckbox={hasCheckbox}
+        isCurrent={!!gridOptions.rowConfig?.isCurrent}
         isTree={isTree}
         keyField={keyField}
         minHeight={gridOptions.minHeight}
@@ -446,7 +448,9 @@ interface GridViewProps extends GridComponentProps {
   Form: ComponentType<any>;
   formApi: FormApi2;
   gridEvents?: GridOptions['gridEvents'];
+  gridId?: string;
   hasCheckbox: boolean;
+  isCurrent: boolean;
   isTree: boolean;
   keyField: string;
   minHeight?: number;
@@ -508,7 +512,9 @@ function GridView({
   Form,
   formApi,
   gridEvents,
+  gridId,
   hasCheckbox,
+  isCurrent,
   isTree,
   keyField,
   minHeight,
@@ -548,6 +554,8 @@ function GridView({
   const [maximized, setMaximized] = useState(false);
   // 拖拽后的列宽（key → px），对应 vxe 的列宽拖拽会话态（不持久化，与 vxe 一致）
   const [colWidths, setColWidths] = useState<Record<string, number>>({});
+  // 当前行（对应 vxe rowConfig.isCurrent 的 row--current）
+  const [currentKey, setCurrentKey] = useState<Key | null>(null);
   // 解析列里用具名字符串引用的 slot（如 action）
   const resolvedColumns = (antdColumns ?? []).filter((col: any) => !hiddenColumns.includes(String(col.key))).map((col: any) => {
     const raw = columns.find(
@@ -619,6 +627,36 @@ function GridView({
   const expandable: TableProps<any>['expandable'] = isTree
     ? {
         expandedRowKeys: expandedKeys,
+        // vxe treeConfig 默认 indent 16（antd 默认 15）
+        indentSize: 16,
+        // 展开图标对齐 vxe 的三角 caret（antd 默认方形 +/−）：展开旋转 90°，叶子留空占位
+        expandIcon: ({ expanded, onExpand, record, expandable: canExpand }: any) =>
+          canExpand ? (
+            <button
+              aria-label={expanded ? 'collapse-row' : 'expand-row'}
+              className={cn(
+                'walnut-tree-switcher',
+                expanded && 'walnut-tree-switcher-expanded',
+              )}
+              onClick={(event) => {
+                event.stopPropagation();
+                onExpand(record, event);
+              }}
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                fill="currentColor"
+                height="10"
+                viewBox="0 0 1024 1024"
+                width="10"
+              >
+                <path d="M384 192l384 320-384 320z" />
+              </svg>
+            </button>
+          ) : (
+            <span className="walnut-tree-leaf-spacer" />
+          ),
         onExpand: (expanded, record) => {
           const key = record?.[keyField];
           if (key === undefined || key === null) return;
@@ -635,6 +673,8 @@ function GridView({
   /** 双击行展开/收起子节点（对应 Vue 侧 gridEvents.cellDblclick） */
   const onRow = (row: any) => ({
     onClick: () => {
+      // 对应 vxe rowConfig.isCurrent：点击行高亮为当前行
+      if (isCurrent) setCurrentKey(row?.[keyField] ?? null);
       gridEvents?.cellClick?.({ row });
     },
     onDoubleClick: () => {
@@ -696,7 +736,7 @@ function GridView({
   }
 
   return (
-    <div className={cn('h-full rounded-md bg-card walnut-grid', className)} style={maximized ? { position: 'fixed', inset: 0, zIndex: 1100 } : undefined}>
+    <div className={cn('h-full rounded-md bg-card walnut-grid', className)} id={gridId} style={maximized ? { position: 'fixed', inset: 0, zIndex: 1100 } : undefined}>
       <div className="flex h-full flex-col p-2">
         {formApi ? (
           <div className="walnut-grid-query relative rounded-sm py-3 pb-8" hidden={!showSearchForm}>
@@ -785,10 +825,15 @@ function GridView({
             pagination={false}
             onChange={handleTableChange}
             onRow={onRow}
-            rowClassName={
-              typeof rowClassName === 'function'
-                ? (row: any) => rowClassName({ row })
-                : rowClassName
+            rowClassName={(row: any) =>
+              cn(
+                typeof rowClassName === 'function'
+                  ? rowClassName({ row })
+                  : rowClassName,
+                isCurrent &&
+                  row?.[keyField] === currentKey &&
+                  'walnut-row-current',
+              )
             }
             rowKey={keyField}
             rowSelection={rowSelection}

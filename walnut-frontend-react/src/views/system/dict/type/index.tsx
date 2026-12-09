@@ -30,10 +30,8 @@ import { DictTypeModal, type DictTypeModalHandle } from './dict-type-modal';
  * `gridEvents.cellClick` + `dictDataModalRef.value?.open(row)`，React 侧
  * 由适配层的 `gridEvents.cellClick` + ref 命令式打开，形态一致）。
  *
- * ⚠️ 已知视觉差异：Vue 侧 `rowConfig.isCurrent: true` + 一段 scss 让「当前行」
- * 加粗（`div#dict-type .vxe-body--row.row--current { font-semibold }`）。
- * antd Table 没有 current-row 概念，这里只保留了 `hover:cursor-pointer`，
- * 当前行高亮列入 B 阶段的像素补齐项。
+ * 当前行高亮：适配层 `rowConfig.isCurrent` 已对齐 vxe `row--current`（背景 +
+ * 本页 scss 镜像的加粗，见 adapter/grid.css 的 #system-dict-type-index 规则）。
  */
 export function DictTypePanel({ className }: { className?: string }) {
   const typeModalRef = useRef<DictTypeModalHandle>(null);
@@ -79,7 +77,7 @@ export function DictTypePanel({ className }: { className?: string }) {
       },
     },
     rowClassName: 'hover:cursor-pointer',
-    rowConfig: { keyField: 'id' },
+    rowConfig: { keyField: 'id', isCurrent: true },
   };
 
   const [BasicTable, tableApi] = useGrid({ formOptions, gridOptions });

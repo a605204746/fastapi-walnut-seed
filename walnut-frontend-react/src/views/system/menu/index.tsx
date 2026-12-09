@@ -81,7 +81,7 @@ export default function MenuPage() {
       },
     },
     rowClassName: 'hover:cursor-pointer',
-    rowConfig: { keyField: 'id' },
+    rowConfig: { keyField: 'id', isCurrent: true },
     treeConfig: {
       parentField: 'parentId',
       // 刷新接口后记录展开行的情况

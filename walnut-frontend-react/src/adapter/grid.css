@@ -119,3 +119,38 @@
   opacity: 1;
   background: hsl(var(--primary) / 0.35);
 }
+
+/* 树表展开图标对齐 vxe：三角 caret，展开旋转 90°；叶子行空占位保持缩进 */
+.walnut-tree-switcher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  vertical-align: middle;
+}
+.walnut-tree-switcher svg {
+  transition: transform 0.15s ease;
+}
+.walnut-tree-switcher-expanded svg {
+  transform: rotate(90deg);
+}
+.walnut-tree-leaf-spacer {
+  display: inline-block;
+  width: 16px;
+  margin-right: 4px;
+}
+/* 当前行（vxe rowConfig.isCurrent → row--current） */
+.walnut-grid .ant-table-tbody > tr.walnut-row-current > td {
+  background: hsl(var(--accent));
+}
+/* 镜像 Vue dict/type index.vue 的 scss：当前行加粗 */
+#system-dict-type-index .walnut-row-current > td {
+  font-weight: 600;
+}

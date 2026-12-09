@@ -159,6 +159,28 @@ export async function installFullApi(page: Page) {
             visible: '0',
             icon: 'lucide:settings',
           },
+          {
+            id: 2,
+            parentId: 1,
+            menuName: '用户管理',
+            menuType: 'C',
+            orderNum: 1,
+            status: '0',
+            visible: '0',
+            icon: 'ant-design:user-outlined',
+            component: 'system/user/index',
+            perms: 'system:user:list',
+          },
+          {
+            id: 3,
+            parentId: 2,
+            menuName: '用户新增',
+            menuType: 'F',
+            orderNum: 1,
+            status: '0',
+            visible: '0',
+            perms: 'system:user:add',
+          },
         ]);
       if (path === '/system/post/list')
         return reply({

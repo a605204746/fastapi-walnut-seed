@@ -119,3 +119,17 @@ docker compose -f docker/docker-compose.go.demo.yml -f docker/docker-compose.rea
 回归：像素门禁 5/5（config 1.174% / login 0.021% / shell 1.357% / shell-dark 1.660%）；交互 **15/15**；`pnpm check` 全过。
 
 剩余对齐项：DB「测试菜单」图标 `lucide:users` 不在 Vue 离线集内，双端均运行时按需拉取（各 1 请求），行为一致。
+
+### 树表展开样式与当前行对齐（同日第三轮，用户反馈菜单管理）
+
+现象：React 树表用 antd 默认方形 +/− 展开图标、15px 缩进、无当前行高亮；Vue vxe 为三角 caret、16px 缩进、`rowConfig.isCurrent` 当前行（字典类型页另加 scss 加粗）。
+
+| 修复 | 位置 |
+| --- | --- |
+| 三角 caret 展开图标（展开旋转 90°、叶子空占位）+ indentSize 16 | `adapter/grid.tsx` expandable.expandIcon / indentSize |
+| `rowConfig.isCurrent` 当前行背景高亮 | `adapter/grid.tsx` + `grid.css` `.walnut-row-current` |
+| 字典类型页当前行加粗（镜像 Vue scss） | `grid.css` `#system-dict-type-index` 规则；grid 根节点渲染 `gridOptions.id` |
+| 菜单 / 字典类型页启用 isCurrent | `views/system/menu/index.tsx`、`views/system/dict/type/index.tsx` |
+| e2e 新增树展开/当前行用例；菜单 fixture 补子级行 | `migration.spec.ts`、`full-api.ts` |
+
+回归：交互 **16/16**；像素门禁 5/5 数值不变；`pnpm check` 全过。

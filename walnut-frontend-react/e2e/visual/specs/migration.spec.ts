@@ -150,3 +150,20 @@ test('global refresh shows progress bar, menu-loading toast and content overlay'
   await expect(page.locator('.walnut-content-loading')).toHaveCount(0);
   await expect(page.locator('main')).toContainText('参数列表');
 });
+test('menu tree uses vxe-style caret switcher and current-row highlight', async ({
+  page,
+}) => {
+  await installFullApi(page);
+  await login(page, '/system/menu');
+  const row = page
+    .locator('.walnut-grid-table tbody tr', { hasText: '系统管理' })
+    .first();
+  // 三角 caret 展开（非 antd 默认方形 +/−）
+  await row.locator('.walnut-tree-switcher').click();
+  await expect(
+    page.locator('.walnut-grid-table tbody tr', { hasText: '用户管理' }).first(),
+  ).toBeVisible();
+  // 点击行 → 当前行高亮（vxe rowConfig.isCurrent）
+  await row.click();
+  await expect(row).toHaveClass(/walnut-row-current/);
+});
