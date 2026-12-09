@@ -140,3 +140,10 @@ docker compose -f docker/docker-compose.go.demo.yml -f docker/docker-compose.rea
 根因：子项 label 内层 `truncate`（overflow:hidden 的 flex 子项）在弹窗宽度受触发项约束时被压缩到 0 宽；且递归未把 horizontal 标志传给子级，子项走了侧栏的 flex+truncate 分支。
 修复：`adapter/menu.tsx` 递归透传 horizontal；横向模式子项 label 改 `inline-flex + whitespace-nowrap`（内容自适应、不收缩），侧栏内联保持 truncate 省略不变。
 回归：新增「横向导航子菜单弹窗图标+文案齐全」用例；交互 17/17、像素门禁 5/5 不变、`pnpm check` 全过。
+
+### widget 开关与快捷键联动修复（同日第五轮，用户反馈关闭全局搜索未生效）
+
+现象：偏好设置关闭「启用全局搜索」后顶栏按钮消失，但 Ctrl+K 仍能打开搜索弹窗——"没有真正关闭"。
+根因：Vue 的搜索/锁屏快捷键监听器位于各自 widget 组件内部，widget 关闭即组件卸载、快捷键失效；React 将监听器挂在常挂载的 `header-tools.tsx`，keydown 只判断 `shortcutKeys.*`，漏判 `widget.*`（锁屏 Alt+L 同类问题）。
+修复：`header-tools.tsx` 的 Ctrl+K / Alt+L 条件与 `search()` / `lock()` 入口补 `widget.globalSearch` / `widget.lockScreen` 门禁，effect deps 同步；语义对齐 Vue「widget 卸载即失效」。
+回归：新增「关闭全局搜索/锁屏 widget 后快捷键失效、重新启用恢复」用例；交互 **19/19**。

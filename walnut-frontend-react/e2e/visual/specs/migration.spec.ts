@@ -5,6 +5,20 @@ import { expect, test, type Page } from '@playwright/test';
 import { installFullApi } from './full-api';
 test.describe.configure({ mode: 'parallel' });
 const base = process.env.REACT_BASE ?? 'http://localhost:8020';
+const preferencesUrl =
+  '/@fs/' +
+  nodePath
+    .resolve(
+      nodePath.dirname(fileURLToPath(import.meta.url)),
+      '../../../src/core/preferences/index.ts',
+    )
+    .replaceAll('\\', '/');
+async function setPreferences(page: Page, value: Record<string, unknown>) {
+  await page.evaluate(async ({ url, value }) => {
+    const module = await import(/* @vite-ignore */ url);
+    module.updatePreferences(value);
+  }, { url: preferencesUrl, value });
+}
 async function login(page: Page, path = '/system/role') {
   await page.goto(`${base}/auth/login?redirect=${encodeURIComponent(path)}`);
   await page.locator('input[type=text]').first().fill('admin');
@@ -174,21 +188,34 @@ test('horizontal nav submenu popup keeps icon and label', async ({ page }) => {
   await page.setViewportSize({ width: 2560, height: 1440 });
   await installFullApi(page);
   await login(page, '/system/config');
-  const preferencesUrl =
-    '/@fs/' +
-    nodePath
-      .resolve(
-        nodePath.dirname(fileURLToPath(import.meta.url)),
-        '../../../src/core/preferences/index.ts',
-      )
-      .replaceAll('\\', '/');
-  await page.evaluate(async (url) => {
-    const module = await import(/* @vite-ignore */ url);
-    module.updatePreferences({ app: { layout: 'header-nav' }, theme: { colorPrimary: 'hsl(0 72% 51%)' } });
-  }, preferencesUrl);
+  await setPreferences(page, { app: { layout: 'header-nav' }, theme: { colorPrimary: 'hsl(0 72% 51%)' } });
   await page.getByRole('menuitem', { name: '系统管理' }).hover();
   const popup = page.locator('.ant-menu-submenu-popup');
   await expect(popup).toBeVisible();
   // 弹窗子项必须图标 + 文案齐全（Vue 基线形态）
   await expect(popup.getByText('用户管理', { exact: true })).toBeVisible();
+});
+test('disabling global search widget also disables its shortcut', async ({ page }) => {
+  await installFullApi(page);
+  await login(page, '/system/config');
+  await setPreferences(page, { widget: { globalSearch: false } });
+  // 按钮消失
+  await expect(page.getByRole('button', { name: 'global-search' })).toHaveCount(0);
+  // Ctrl+K 不再打开搜索（Vue：widget 卸载即快捷键失效）
+  await page.keyboard.press('Control+k');
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('textbox', { name: '搜索导航菜单' })).toHaveCount(0);
+  // 重新启用后恢复
+  await setPreferences(page, { widget: { globalSearch: true } });
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('textbox', { name: '搜索导航菜单' })).toBeVisible();
+});
+test('disabling lock screen widget also disables its shortcut', async ({ page }) => {
+  await installFullApi(page);
+  await login(page, '/system/config');
+  await setPreferences(page, { widget: { lockScreen: false } });
+  await expect(page.getByRole('button', { name: 'lock-screen' })).toHaveCount(0);
+  await page.keyboard.press('Alt+l');
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('dialog', { name: '锁定屏幕' })).toHaveCount(0);
 });

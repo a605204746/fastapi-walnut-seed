@@ -181,22 +181,34 @@ export function ShellServices() {
   }
   useEffect(() => {
     const search = () => {
+      // widget 关闭时等同 Vue 组件卸载：不响应任何打开请求
+      if (!preferences.widget.globalSearch) return;
       setSearchOpen(true);
       setSelected(0);
       setQuery('');
     };
-    const lock = () => setLockOpen(true);
+    const lock = () => {
+      if (!preferences.widget.lockScreen) return;
+      setLockOpen(true);
+    };
     function keydown(e: KeyboardEvent) {
       if (locked || !preferences.shortcutKeys.enable) return;
       if (
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === 'k' &&
-        preferences.shortcutKeys.globalSearch
+        preferences.shortcutKeys.globalSearch &&
+        // 对齐 Vue：widget 关闭时组件卸载、快捷键随之失效
+        preferences.widget.globalSearch
       ) {
         e.preventDefault();
         search();
       }
-      if (e.altKey && e.key.toLowerCase() === 'l' && preferences.shortcutKeys.globalLockScreen) {
+      if (
+        e.altKey &&
+        e.key.toLowerCase() === 'l' &&
+        preferences.shortcutKeys.globalLockScreen &&
+        preferences.widget.lockScreen
+      ) {
         e.preventDefault();
         lock();
       }
@@ -209,7 +221,7 @@ export function ShellServices() {
       window.removeEventListener('walnut:lock', lock);
       window.removeEventListener('keydown', keydown);
     };
-  }, [preferences.shortcutKeys, locked]);
+  }, [preferences.shortcutKeys, preferences.widget.globalSearch, preferences.widget.lockScreen, locked]);
   useEffect(() => {
     void useTimezoneStore.getState().setTimezone(preferences.app.timezone);
   }, [preferences.app.timezone]);
