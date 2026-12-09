@@ -40,10 +40,12 @@ export interface GridColumn {
   formatter?: (params: { cellValue: any; row: any }) => ReactNode;
   /**
    * 最小列宽（对应 vxe 的 minWidth）。
-   * ⚠️ 仅作为 schema 层面的记录，**不会**透传给 antd（ColumnType 无此属性），
-   * 实际列宽由 `scroll.x = 'max-content'` 的内容自适应决定。
+   * ⚠️ 仅作为 schema 层面的记录，**不会**透传给 antd（ColumnType 无此属性）；
+   * 实际列宽由适配层按容器宽度整数分配（见 GridView 的 sizedColumns），
+   * 拖拽后的宽度优先（colWidths）。
    */
   minWidth?: number | string;
+  /** 列宽可拖拽（对应 vxe columnConfig.resizable，全局默认 true） */
   resizable?: boolean;
   slots?: {
     default?: ((params: { row: any }) => ReactNode) | string;
@@ -458,6 +460,45 @@ interface GridViewProps extends GridComponentProps {
 
 type FormApi2 = ReturnType<typeof useWalnutForm>[1];
 
+/**
+ * 表头单元格 + 列宽拖拽把手（对应 vxe columnConfig.resizable 的拖拽体验）。
+ * 把手默认透明、仅 hover 可见，不影响像素门禁截图；mousedown 后按位移回写宽度，
+ * 最小 50px 防止拖塌。排序点击不受影响（把手自行 stopPropagation）。
+ */
+function ResizableHeaderCell(props: any) {
+  const { children, className, onResizeWidth, resizeWidth, ...rest } = props;
+  if (!onResizeWidth || !resizeWidth) {
+    return (
+      <th {...rest} className={className}>
+        {children}
+      </th>
+    );
+  }
+  return (
+    <th {...rest} className={cn(className, 'walnut-resizable-th')}>
+      {children}
+      <span
+        className="walnut-resize-handle"
+        onClick={(event) => event.stopPropagation()}
+        onMouseDown={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const startX = event.clientX;
+          const startWidth = resizeWidth;
+          const move = (ev: MouseEvent) =>
+            onResizeWidth(Math.max(50, startWidth + ev.clientX - startX));
+          const up = () => {
+            document.removeEventListener('mousemove', move);
+            document.removeEventListener('mouseup', up);
+          };
+          document.addEventListener('mousemove', move);
+          document.addEventListener('mouseup', up);
+        }}
+      />
+    </th>
+  );
+}
+
 function GridView({
   antdColumns,
   api,
@@ -505,6 +546,8 @@ function GridView({
   }, [tableElement]);
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
   const [maximized, setMaximized] = useState(false);
+  // 拖拽后的列宽（key → px），对应 vxe 的列宽拖拽会话态（不持久化，与 vxe 一致）
+  const [colWidths, setColWidths] = useState<Record<string, number>>({});
   // 解析列里用具名字符串引用的 slot（如 action）
   const resolvedColumns = (antdColumns ?? []).filter((col: any) => !hiddenColumns.includes(String(col.key))).map((col: any) => {
     const raw = columns.find(
@@ -520,16 +563,34 @@ function GridView({
 
   // Vxe distributes remaining pixels to flexible columns using integer boundaries.
   // Avoid fractional cell centers that blur text and drift relative to the Vue baseline.
-  const fixedWidth = resolvedColumns.reduce((sum: number, column: any) => sum + (Number(column.width) || 0), hasCheckbox ? Number(columns.find(c => c.type === 'checkbox')?.width ?? 60) : 0);
-  const flexible = resolvedColumns.filter((column: any) => !column.width).length;
-  const availableWidth = tableWidth < 640 ? Math.max(760,tableWidth) : tableWidth;
+  // 列宽拖拽（对应 vxe columnConfig.resizable: true）：拖拽后的宽度视为固定宽参与分配；
+  // 窄屏直接按容器压缩（vxe 无 760px 下限，列头换行而非横向滚动）。
+  const widthOf = (column: any) => colWidths[String(column.key)] ?? (Number(column.width) || 0);
+  const fixedWidth = resolvedColumns.reduce((sum: number, column: any) => sum + widthOf(column), hasCheckbox ? Number(columns.find(c => c.type === 'checkbox')?.width ?? 60) : 0);
+  const flexible = resolvedColumns.filter((column: any) => !widthOf(column)).length;
+  const availableWidth = tableWidth;
   let flexibleIndex = 0;
   const sizedColumns = resolvedColumns.map((column: any) => {
+    const dragged = colWidths[String(column.key)];
+    if (dragged) return { ...column, width: dragged };
     if (column.width || !availableWidth || !flexible) return column;
     const remaining = Math.max(0, availableWidth-fixedWidth);
     const width = Math.floor((flexibleIndex+1)*remaining/flexible)-Math.floor(flexibleIndex*remaining/flexible);
     flexibleIndex++;
     return { ...column, width };
+  });
+  // 表头拖拽把手：resizable !== false 的列才挂（vxe 全局默认 true，页面可按列关闭）
+  const resizableColumns = sizedColumns.map((column: any) => {
+    const raw = columns.find((c) => c.field === (column.dataIndex as string) && c.type !== 'checkbox');
+    if (raw?.resizable === false || !column.width) return column;
+    const key = String(column.key);
+    return {
+      ...column,
+      onHeaderCell: () => ({
+        resizeWidth: column.width,
+        onResizeWidth: (width: number) => setColWidths((prev) => ({ ...prev, [key]: width })),
+      }),
+    };
   });
 
   const rowSelection: TableProps<any>['rowSelection'] = hasCheckbox
@@ -708,7 +769,8 @@ function GridView({
           style={minHeight === undefined ? undefined : { minHeight }}
         >
           <Table
-            columns={sizedColumns}
+            columns={resizableColumns}
+            components={{ header: { cell: ResizableHeaderCell } }}
             dataSource={dataSource}
             expandable={expandable}
             loading={loading}

@@ -5,7 +5,7 @@ const routes: AppRouteObject[] = [
   {
     name: 'Dashboard',
     path: '/',
-    meta: { order: -1, title: 'page.dashboard.title', icon: 'lucide:layout-dashboard' },
+    meta: { order: -1, title: 'page.dashboard.title' },
     children: [
       {
         name: 'Analytics',

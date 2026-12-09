@@ -1,5 +1,7 @@
 // 根入口会经 css/global.css 带进 @walnut/tailwind-config/theme（Tailwind 4 入口）
 import '@/core/design';
+// 菜单图标离线预注册（对应 Vue 侧 @vben/icons 的 iconify-offline），须早于首帧渲染
+import '@/core/icons/offline-icons';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

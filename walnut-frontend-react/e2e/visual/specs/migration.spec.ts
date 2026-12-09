@@ -116,7 +116,37 @@ test('global search keyboard shortcut opens and navigates', async ({ page }) => 
   await installFullApi(page);
   await login(page, '/system/config');
   await page.keyboard.press('Control+k');
-  await page.getByRole('textbox', { name: '搜索菜单' }).fill('通知公告');
+  await page.getByRole('textbox', { name: '搜索导航菜单' }).fill('通知公告');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/system\/notice$/);
+});
+test('grid header drag resizes column (vxe columnConfig.resizable parity)', async ({
+  page,
+}) => {
+  await installFullApi(page);
+  await login(page, '/system/config');
+  const th = page.locator('.walnut-grid-table th.walnut-resizable-th').first();
+  const before = (await th.boundingBox())!.width;
+  const handle = th.locator('.walnut-resize-handle');
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 80, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  const after = (await th.boundingBox())!.width;
+  expect(after).toBeGreaterThan(before + 40);
+});
+test('global refresh shows progress bar, menu-loading toast and content overlay', async ({
+  page,
+}) => {
+  await installFullApi(page);
+  await login(page, '/system/config');
+  await page.reload();
+  // 首载反馈链对齐 Vue：nprogress 进度条 + 「加载菜单中」toast + 内容遮罩
+  await expect(page.locator('.walnut-progress-bar')).toBeVisible();
+  await expect(page.locator('.walnut-content-loading')).toBeVisible();
+  await expect(page.getByText('加载菜单中')).toBeVisible();
+  // 最小显示时间结束后遮罩收起，页面恢复可交互
+  await expect(page.locator('.walnut-content-loading')).toHaveCount(0);
+  await expect(page.locator('main')).toContainText('参数列表');
 });

@@ -196,7 +196,22 @@ export const drawerSchema: FormSchemaGetter = () => [
     fieldName: 'menuType',
     label: '菜单类型',
   },
-  { component: 'IconPicker', fieldName: 'icon', label: '菜单图标', dependencies: { show: values => values.menuType !== 'F', triggerFields: ['menuType'] } },
+  {
+    component: 'Input',
+    dependencies: { show: values => values.menuType !== 'F', triggerFields: ['menuType'] },
+    fieldName: 'icon',
+    help: '点击搜索图标跳转到iconify & 粘贴',
+    label: '菜单图标',
+    // 与 Vue 基线一致：Input + 实时图标预览 + iconify 外链（不用 IconPicker 弹窗）
+    renderComponentContent: (model) => ({
+      addonBefore: () => <WalnutIcon icon={model.icon} />,
+      addonAfter: () => (
+        <a href="https://icon-sets.iconify.design/" target="_blank">
+          搜索图标
+        </a>
+      ),
+    }),
+  },
   {
     component: 'Input',
     fieldName: 'menuName',

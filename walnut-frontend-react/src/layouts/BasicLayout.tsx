@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { updatePreferences, usePreferences } from '@/core/preferences';
 import { useAccessStore, useUserStore } from '@/core/stores';
 import { findMenuByPath, setObjToUrlParams } from '@/core/utils';
-import { isHttpUrl } from '@/core/shared/utils';
+import { cn, isHttpUrl } from '@/core/shared/utils';
 import { WalnutIcon, WalnutIconButton } from '@/core/shadcn-ui';
 import { Avatar, Badge, Breadcrumb, ConfigProvider, Dropdown, Drawer, Layout } from 'antd';
 import {
@@ -404,11 +404,13 @@ export function BasicLayout() {
               ) : null}
               {!mobile && breadcrumbItems.length > 0 ? (
                 <span
-                  className={
+                  className={cn(
+                    // 对齐 Vue header.vue：面包屑外层 hidden lg:block（<1024px 隐藏）
+                    'hidden lg:block',
                     preferences.breadcrumb.styleType === 'background'
                       ? 'walnut-breadcrumb-background'
-                      : undefined
-                  }
+                      : undefined,
+                  )}
                 >
                   <Breadcrumb items={breadcrumbItems} />
                 </span>

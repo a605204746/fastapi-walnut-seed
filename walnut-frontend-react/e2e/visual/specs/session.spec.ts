@@ -44,7 +44,7 @@ test('expired credentials open a login modal while keeping the current route', a
         : route.fallback(),
   );
   await page.getByRole('button', { name: 'refresh', exact: true }).click();
-  const modal = page.getByRole('dialog', { name: '登录已过期' });
+  const modal = page.getByRole('dialog', { name: '重新登录' });
   await expect(modal).toBeVisible();
   await expect(page).toHaveURL(/system\/config$/);
   await modal.locator('input[type=password]').fill('admin123');
@@ -58,14 +58,15 @@ test('lock screen rejects the wrong password and restores the same page', async 
   await prefs(page, { widget: { lockScreen: true } });
   await page.getByRole('button', { name: 'lock-screen', exact: true }).click();
   const modal = page.getByRole('dialog', { name: '锁定屏幕' });
-  await modal.getByLabel('锁屏密码', { exact: true }).fill('screen-test');
+  await modal.getByLabel('密码', { exact: true }).fill('screen-test');
   await modal.getByRole('button', { name: /确\s*定/ }).click();
-  const screen = page.getByRole('dialog', { name: '屏幕已锁定' });
+  // 锁屏遮罩与设置弹窗 aria 同名（锁定屏幕），用 fixed 遮罩定位避免关闭过渡期 strict 冲突
+  const screen = page.locator('div.fixed[role="dialog"]');
   await expect(screen).toBeVisible();
-  await screen.getByLabel('解锁密码', { exact: true }).fill('wrong');
+  await screen.getByLabel('密码', { exact: true }).fill('wrong');
   await screen.getByRole('button', { name: /解\s*锁/ }).click();
   await expect(screen).toContainText('密码错误');
-  await screen.getByLabel('解锁密码', { exact: true }).fill('screen-test');
+  await screen.getByLabel('密码', { exact: true }).fill('screen-test');
   await screen.getByRole('button', { name: /解\s*锁/ }).click();
   await expect(screen).not.toBeVisible();
   await expect(page.locator('main')).toContainText('参数列表');

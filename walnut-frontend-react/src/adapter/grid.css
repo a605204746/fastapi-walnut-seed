@@ -74,9 +74,6 @@
   .walnut-grid-toolbar > div:last-child {
     flex-wrap: wrap;
   }
-  .walnut-grid-table table {
-    min-width: 760px;
-  }
   .walnut-grid-pagination {
     flex-wrap: wrap;
   }
@@ -102,3 +99,23 @@
 
 .walnut-grid-toolbar { padding-right: 4px; }
 .walnut-grid-toolbar > div:last-child > .ant-space { margin-right: 4px; }
+
+/* 列宽拖拽把手（对应 vxe columnConfig.resizable）：默认透明，hover 才可见 */
+.walnut-resizable-th:not(.ant-table-cell-fix-left):not(.ant-table-cell-fix-right) {
+  position: relative;
+}
+.walnut-resize-handle {
+  position: absolute;
+  top: 0;
+  /* 完全落在 th 内：ellipsis 的 overflow:hidden 会裁掉跨边界的把手 */
+  right: 0;
+  z-index: 1;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  opacity: 0;
+}
+.walnut-resizable-th:hover .walnut-resize-handle {
+  opacity: 1;
+  background: hsl(var(--primary) / 0.35);
+}
